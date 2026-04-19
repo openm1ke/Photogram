@@ -1,3 +1,6 @@
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
+import org.gradle.testing.jacoco.tasks.JacocoReport
+
 plugins {
     base
     id("com.diffplug.spotless") version "8.4.0" apply false
@@ -16,6 +19,7 @@ subprojects {
     apply(plugin = "com.diffplug.spotless")
     apply(plugin = "org.springframework.boot")
     apply(plugin = "io.spring.dependency-management")
+    apply(plugin = "jacoco")
 
     group = rootProject.group
     version = rootProject.version
@@ -50,7 +54,7 @@ subprojects {
 
     extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
         java {
-            googleJavaFormat("1.22.0")
+            googleJavaFormat("1.25.2")
             removeUnusedImports()
             trimTrailingWhitespace()
             endWithNewline()
@@ -82,5 +86,43 @@ subprojects {
 
     tasks.withType<Test> {
         useJUnitPlatform()
+        finalizedBy(tasks.named("jacocoTestReport"), tasks.named("jacocoTestCoverageVerification"))
+    }
+
+    tasks.named<JacocoReport>("jacocoTestReport") {
+        dependsOn(tasks.named<Test>("test"))
+        classDirectories.setFrom(
+            files(
+                classDirectories.files.map {
+                    fileTree(it) {
+                        exclude("**/dto/**")
+                        exclude("**/entity/**")
+                        exclude("**/*Application.class")
+                    }
+                },
+            ),
+        )
+        reports {
+            xml.required = true
+            html.required = true
+        }
+    }
+
+    tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+        dependsOn(tasks.named<Test>("test"))
+        classDirectories.setFrom(tasks.named<JacocoReport>("jacocoTestReport").get().classDirectories)
+        violationRules {
+            rule {
+                limit {
+                    counter = "LINE"
+                    value = "COVEREDRATIO"
+                    minimum = "0.80".toBigDecimal()
+                }
+            }
+        }
+    }
+
+    tasks.check {
+        dependsOn(tasks.named("jacocoTestCoverageVerification"))
     }
 }

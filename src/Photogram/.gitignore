@@ -49,3 +49,7 @@ out/
 ### OS ###
 .DS_Store
 Thumbs.db
+
+### Local env ###
+env/*.env
+!env/*.env.example

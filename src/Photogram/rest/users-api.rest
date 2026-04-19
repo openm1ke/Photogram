@@ -1,0 +1,54 @@
+@host = http://localhost:8081
+@contentType = application/json
+
+### Register user
+POST {{host}}/registration
+Content-Type: {{contentType}}
+
+{
+  "username": "alice",
+  "password": "secret"
+}
+
+### Authorize user
+# Copy token from response and put into @token variable below.
+POST {{host}}/authorization
+Content-Type: {{contentType}}
+
+{
+  "username": "alice",
+  "password": "secret"
+}
+
+### Set token manually from previous response
+@userId = d0cc03b0-cbd7-4346-b368-14778a6a08cf
+@token = 3034a52a-277f-4382-b889-e451bde1400f
+
+
+### Check authorization by bearer token
+GET {{host}}/authorization
+Authorization: Bearer {{token}}
+
+### Add image to user collection
+POST {{host}}/users/{{userId}}/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "image_id": "img-1"
+}
+
+### Get user collection
+GET {{host}}/users/{{userId}}/collections
+
+### Remove image from user collection
+DELETE {{host}}/users/{{userId}}/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "image_id": "img-1"
+}
+
+### Get users page
+GET {{host}}/users?limit=10&skip=0

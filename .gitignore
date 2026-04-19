@@ -132,3 +132,8 @@ dkms.conf
 
 # IDE
 .idea/
+
+# OS artifacts
+.DS_Store
+**/.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/users_db
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+  config:
+    import:
+      - optional:file:./env/prod.env[.properties]
+      - optional:file:../env/prod.env[.properties]
+      - optional:file:../../env/prod.env[.properties]

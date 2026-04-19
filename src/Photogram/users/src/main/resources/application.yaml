@@ -1,6 +1,14 @@
 spring:
   application:
     name: users
+  profiles:
+    default: prod
+  jpa:
+    open-in-view: false
 
 server:
   port: 8081
+
+users:
+  auth:
+    cookie-name: auth-token
