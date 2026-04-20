@@ -1,6 +1,18 @@
 spring:
   application:
     name: gateway
+  profiles:
+    default: prod
 
 server:
-  port: 8080
+  port: ${gateway.server.port:8080}
+
+gateway:
+  auth:
+    user-id-cookie-name: ${gateway.user-id-cookie-name:user-id}
+  users:
+    base-url: ${users.service.url:http://localhost:8081}
+  comments:
+    base-url: ${comments.service.url:http://localhost:8082}
+  images:
+    base-url: ${images.service.url:http://localhost:8083}

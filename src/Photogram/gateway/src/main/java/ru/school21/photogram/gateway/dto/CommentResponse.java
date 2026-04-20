@@ -1,0 +1,6 @@
+package ru.school21.photogram.gateway.dto;
+
+import java.util.UUID;
+
+/** Comment payload with author information. */
+public record CommentResponse(UUID commentId, String imageId, UUID userId, String commentText) {}

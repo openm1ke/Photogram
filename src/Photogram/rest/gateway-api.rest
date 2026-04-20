@@ -1,0 +1,78 @@
+@host = http://localhost:8080
+@contentType = application/json
+
+### Register user in gateway
+POST {{host}}/registration
+Content-Type: {{contentType}}
+
+{
+  "username": "alice_gateway",
+  "password": "secret"
+}
+
+### Authorize user in gateway
+POST {{host}}/authorization
+Content-Type: {{contentType}}
+
+{
+  "username": "alice_gateway",
+  "password": "secret"
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("token", body.token);
+  client.global.set("userId", body.userId);
+%}
+
+### Add image to my collection (gateway resolves user id from token/cookie)
+POST {{host}}/users/me/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "image_base64": "aGVsbG8="
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  if (body.imageIds && body.imageIds.length > 0) {
+    client.global.set("imageId", body.imageIds[body.imageIds.length - 1]);
+  }
+%}
+
+### Get image by id through gateway
+GET {{host}}/images/{{imageId}}
+
+### Add comment to image through gateway
+POST {{host}}/images/{{imageId}}/comments
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "comment_text": "Comment via gateway"
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("commentId", body.commentId);
+%}
+
+### Get comments for image through gateway
+GET {{host}}/images/{{imageId}}/comments
+
+### Delete own comment through gateway
+DELETE {{host}}/images/{{imageId}}/comments/{{commentId}}
+Authorization: Bearer {{token}}
+
+### Get user collection through gateway
+GET {{host}}/users/{{userId}}/collections
+
+### Get users page through gateway
+GET {{host}}/users?limit=10&skip=0
+
+### Remove image from my collection through gateway
+DELETE {{host}}/users/me/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "image_id": "{{imageId}}"
+}

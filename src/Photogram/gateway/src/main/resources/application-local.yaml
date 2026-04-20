@@ -1,0 +1,6 @@
+spring:
+  config:
+    import:
+      - optional:file:./env/local.env[.properties]
+      - optional:file:../env/local.env[.properties]
+      - optional:file:../../env/local.env[.properties]

@@ -54,6 +54,38 @@ Swagger UI:
 Swagger UI:
 - `http://localhost:8083/swagger-ui/index.html`
 
+## API сервиса gateway
+
+Базовый URL: `http://localhost:8080`
+
+1. `POST /registration`  
+   Тело: `{"username":"string","password":"string"}`
+2. `POST /authorization`  
+   Тело: `{"username":"string","password":"string"}`
+3. `POST /users/me/collections`  
+   Тело: `{"image_base64":"string"}`  
+   Метод требует авторизации, `user_id` берётся из cookie/токена.
+4. `DELETE /users/me/collections`  
+   Тело: `{"image_id":"string"}`  
+   Метод требует авторизации, `user_id` берётся из cookie/токена.
+5. `GET /users/{user_id}/collections`
+6. `GET /users?limit={int}&skip={int}`
+7. `GET /images/{image_id}`
+8. `POST /images/{image_id}/comments`  
+   Тело: `{"comment_text":"string"}`  
+   Метод требует авторизации, `user_id` берётся из cookie/токена.
+9. `GET /images/{image_id}/comments`
+10. `DELETE /images/{image_id}/comments/{comment_id}`  
+    Метод требует авторизации, удалять можно только свой комментарий.
+
+Особенности авторизации gateway:
+- gateway проксирует auth-cookie из `users`;
+- при `POST /authorization` gateway дополнительно выставляет httpOnly cookie с `user_id`;
+- для защищённых `/users/me/...` и операций комментариев user-id резолвится из этой cookie или по токену.
+
+Swagger UI:
+- `http://localhost:8080/swagger-ui/index.html`
+
 ## Бизнес-логика comments
 
 Сервис комментариев реализует:
@@ -100,6 +132,11 @@ Swagger UI:
 - `images/src/main/resources/application-local.yaml` — профиль `local` (H2).
 - `images/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
 
+Файлы конфигурации gateway:
+- `gateway/src/main/resources/application.yaml` — базовый конфиг.
+- `gateway/src/main/resources/application-local.yaml` — профиль `local`.
+- `gateway/src/main/resources/application-prod.yaml` — профиль `prod`.
+
 Вынесенные параметры users:
 - `users.server.port`
 - `users.auth.cookie-name`
@@ -118,6 +155,13 @@ Swagger UI:
 - `images.datasource.username`
 - `images.datasource.password`
 - `images.datasource.url` (prod)
+
+Вынесенные параметры gateway:
+- `gateway.server.port`
+- `gateway.user-id-cookie-name`
+- `users.service.url`
+- `comments.service.url`
+- `images.service.url`
 
 Внешние env-файлы профилей:
 - `env/local.env`
@@ -149,6 +193,12 @@ Swagger UI:
 ./gradlew :images:bootRun --args='--spring.profiles.active=local'
 ```
 
+Локальный запуск gateway:
+
+```bash
+./gradlew :gateway:bootRun --args='--spring.profiles.active=local'
+```
+
 Сборка jar users (имя фиксировано: `app.jar`):
 
 ```bash
@@ -165,6 +215,12 @@ Swagger UI:
 
 ```bash
 ./gradlew :images:bootJar
+```
+
+Сборка jar gateway (имя фиксировано: `app.jar`):
+
+```bash
+./gradlew :gateway:bootJar
 ```
 
 ## Docker (users)
@@ -198,6 +254,17 @@ Dockerfile расположен в `images/Dockerfile` и использует �
 ```bash
 ./gradlew :images:bootJar
 docker build -f images/Dockerfile -t photogram-images ./images
+```
+
+## Docker (gateway)
+
+Dockerfile расположен в `gateway/Dockerfile` и использует уже собранный jar (без сборки внутри Docker).
+
+Пример:
+
+```bash
+./gradlew :gateway:bootJar
+docker build -f gateway/Dockerfile -t photogram-gateway ./gateway
 ```
 
 ## Тесты и качество кода
@@ -253,10 +320,22 @@ docker build -f images/Dockerfile -t photogram-images ./images
 ./gradlew :images:check
 ```
 
+Проверка только gateway:
+
+```bash
+./gradlew :gateway:check
+```
+
 Отчёт покрытия users:
 
 ```bash
 ./gradlew :users:jacocoTestReport
+```
+
+Отчёт покрытия gateway:
+
+```bash
+./gradlew :gateway:jacocoTestReport
 ```
 
 Отчёт покрытия comments:
