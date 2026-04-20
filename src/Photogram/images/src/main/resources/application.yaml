@@ -1,6 +1,10 @@
 spring:
   application:
     name: images
+  profiles:
+    default: prod
+  jpa:
+    open-in-view: false
 
 server:
-  port: 8083
+  port: ${images.server.port:8083}

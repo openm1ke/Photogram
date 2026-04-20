@@ -9,9 +9,12 @@ Content-Type: {{contentType}}
   "username": "alice",
   "password": "secret"
 }
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("userId", body.userId);
+%}
 
 ### Authorize user
-# Copy token from response and put into @token variable below.
 POST {{host}}/authorization
 Content-Type: {{contentType}}
 
@@ -19,11 +22,10 @@ Content-Type: {{contentType}}
   "username": "alice",
   "password": "secret"
 }
-
-### Set token manually from previous response
-@userId = d0cc03b0-cbd7-4346-b368-14778a6a08cf
-@token = 3034a52a-277f-4382-b889-e451bde1400f
-
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("token", body.token);
+%}
 
 ### Check authorization by bearer token
 GET {{host}}/authorization

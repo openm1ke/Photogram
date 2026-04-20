@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${images.datasource.url:jdbc:postgresql://localhost:5432/images_db}
+    driver-class-name: org.postgresql.Driver
+    username: ${images.datasource.username:images}
+    password: ${images.datasource.password:images}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  config:
+    import:
+      - optional:file:./env/prod.env[.properties]
+      - optional:file:../env/prod.env[.properties]
+      - optional:file:../../env/prod.env[.properties]

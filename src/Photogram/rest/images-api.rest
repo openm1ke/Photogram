@@ -1,0 +1,21 @@
+@host = http://localhost:8083
+@userId = 00000000-0000-0000-0000-000000000010
+
+### Upload image
+POST {{host}}/images
+Content-Type: application/json
+
+{
+  "image_base64": "aGVsbG8=",
+  "user_id": "{{userId}}"
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("imageId", body.imageId);
+%}
+
+### Get image by id
+GET {{host}}/images/{{imageId}}
+
+### Delete image by id
+DELETE {{host}}/images/{{imageId}}

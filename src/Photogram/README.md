@@ -42,6 +42,18 @@ Swagger UI:
 Swagger UI:
 - `http://localhost:8082/swagger-ui/index.html`
 
+## API сервиса images
+
+Базовый URL: `http://localhost:8083`
+
+1. `POST /images`  
+   Тело: `{"image_base64":"string","user_id":"uuid"}`
+2. `GET /images/{image_id}`
+3. `DELETE /images/{image_id}`
+
+Swagger UI:
+- `http://localhost:8083/swagger-ui/index.html`
+
 ## Бизнес-логика comments
 
 Сервис комментариев реализует:
@@ -58,6 +70,19 @@ Swagger UI:
 - `is_deleted`;
 - `created_at`.
 
+## Бизнес-логика images
+
+Сервис изображений реализует:
+- добавление нового изображения в формате base64;
+- получение изображения по `image_id` (только неудалённого);
+- удаление изображения по принципу `soft delete` (проставляется флаг удаления).
+
+Сущность `Image` хранит:
+- `image_id`;
+- `user_id`;
+- `image_base64`;
+- `is_deleted`.
+
 ## Конфигурация и профили
 
 Файлы конфигурации users:
@@ -69,6 +94,11 @@ Swagger UI:
 - `comments/src/main/resources/application.yaml` — базовый конфиг.
 - `comments/src/main/resources/application-local.yaml` — профиль `local` (H2).
 - `comments/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
+
+Файлы конфигурации images:
+- `images/src/main/resources/application.yaml` — базовый конфиг.
+- `images/src/main/resources/application-local.yaml` — профиль `local` (H2).
+- `images/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
 
 Вынесенные параметры users:
 - `users.server.port`
@@ -82,6 +112,12 @@ Swagger UI:
 - `comments.datasource.username`
 - `comments.datasource.password`
 - `comments.datasource.url` (prod)
+
+Вынесенные параметры images:
+- `images.server.port`
+- `images.datasource.username`
+- `images.datasource.password`
+- `images.datasource.url` (prod)
 
 Внешние env-файлы профилей:
 - `env/local.env`
@@ -107,6 +143,12 @@ Swagger UI:
 ./gradlew :comments:bootRun --args='--spring.profiles.active=local'
 ```
 
+Локальный запуск images:
+
+```bash
+./gradlew :images:bootRun --args='--spring.profiles.active=local'
+```
+
 Сборка jar users (имя фиксировано: `app.jar`):
 
 ```bash
@@ -117,6 +159,12 @@ Swagger UI:
 
 ```bash
 ./gradlew :comments:bootJar
+```
+
+Сборка jar images (имя фиксировано: `app.jar`):
+
+```bash
+./gradlew :images:bootJar
 ```
 
 ## Docker (users)
@@ -139,6 +187,17 @@ Dockerfile расположен в `comments/Dockerfile` и использует
 ```bash
 ./gradlew :comments:bootJar
 docker build -f comments/Dockerfile -t photogram-comments ./comments
+```
+
+## Docker (images)
+
+Dockerfile расположен в `images/Dockerfile` и использует уже собранный jar (без сборки внутри Docker).
+
+Пример:
+
+```bash
+./gradlew :images:bootJar
+docker build -f images/Dockerfile -t photogram-images ./images
 ```
 
 ## Тесты и качество кода
@@ -188,6 +247,12 @@ docker build -f comments/Dockerfile -t photogram-comments ./comments
 ./gradlew :comments:check
 ```
 
+Проверка только images:
+
+```bash
+./gradlew :images:check
+```
+
 Отчёт покрытия users:
 
 ```bash
@@ -200,6 +265,12 @@ docker build -f comments/Dockerfile -t photogram-comments ./comments
 ./gradlew :comments:jacocoTestReport
 ```
 
+Отчёт покрытия images:
+
+```bash
+./gradlew :images:jacocoTestReport
+```
+
 ## Ручная проверка API
 
 Готовые HTTP-запросы для users:
@@ -207,3 +278,6 @@ docker build -f comments/Dockerfile -t photogram-comments ./comments
 
 Готовые HTTP-запросы для comments:
 - `rest/comments-api.rest`
+
+Готовые HTTP-запросы для images:
+- `rest/images-api.rest`
