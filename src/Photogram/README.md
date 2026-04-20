@@ -8,6 +8,7 @@
 - `comments` — сервис комментариев.
 - `images` — сервис изображений.
 - `gateway` — API-шлюз.
+- `frontend` — SSR веб-интерфейс, работающий через `gateway`.
 
 ## API сервиса users
 
@@ -85,6 +86,29 @@ Swagger UI:
 
 Swagger UI:
 - `http://localhost:8080/swagger-ui/index.html`
+
+## SSR frontend
+
+Базовый URL: `http://localhost:8090`
+
+Основные страницы:
+- `GET /` — главная страница (авторизация/регистрация + preview пользователей).
+- `GET /users` — список пользователей.
+- `GET /users/{userId}/collection` — коллекция выбранного пользователя.
+- `GET /images/{imageId}` — изображение и комментарии.
+
+Действия из веб-форм:
+- `POST /auth/login`
+- `POST /auth/register`
+- `POST /auth/logout`
+- `POST /me/images` (multipart upload: `imageFile`)
+- `POST /me/images/delete`
+- `POST /images/{imageId}/comments`
+- `POST /images/{imageId}/comments/{commentId}/delete`
+
+Фронтенд не ходит напрямую в `users/comments/images`, все операции выполняются через `gateway`.
+Для загрузки изображения frontend принимает файл (`multipart/form-data`), преобразует его в base64
+на своей стороне и отправляет в gateway в формате `{"image_base64":"..."}`.
 
 ## Бизнес-логика comments
 
@@ -242,6 +266,11 @@ private void waitDelay() {
 - `gateway/src/main/resources/application-local.yaml` — профиль `local`.
 - `gateway/src/main/resources/application-prod.yaml` — профиль `prod`.
 
+Файлы конфигурации frontend:
+- `frontend/src/main/resources/application.yaml` — базовый конфиг.
+- `frontend/src/main/resources/application-local.yaml` — профиль `local`.
+- `frontend/src/main/resources/application-prod.yaml` — профиль `prod`.
+
 Вынесенные параметры users:
 - `users.server.port`
 - `users.auth.cookie-name`
@@ -271,6 +300,13 @@ private void waitDelay() {
 - `gateway.retry.delay-ms`
 - `gateway.cb.failure-threshold`
 - `gateway.cb.open-timeout-ms`
+
+Вынесенные параметры frontend:
+- `frontend.server.port`
+- `frontend.gateway.url`
+- `frontend.auth.cookie-name`
+- `frontend.auth.user-id-cookie-name`
+- `frontend.upload.max-file-size-bytes`
 
 Внешние env-файлы профилей:
 - `env/local.env`
@@ -307,6 +343,15 @@ private void waitDelay() {
 ```bash
 ./gradlew :gateway:bootRun --args='--spring.profiles.active=local'
 ```
+
+Локальный запуск frontend:
+
+```bash
+./gradlew :frontend:bootRun --args='--spring.profiles.active=local'
+```
+
+SSR UI в локальном профиле:
+- `http://localhost:8090/`
 
 Сборка jar users (имя фиксировано: `app.jar`):
 
@@ -433,6 +478,12 @@ docker build -f gateway/Dockerfile -t photogram-gateway ./gateway
 
 ```bash
 ./gradlew :gateway:check
+```
+
+Проверка только frontend:
+
+```bash
+./gradlew :frontend:check
 ```
 
 Отчёт покрытия users:

@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: frontend
+  profiles:
+    default: prod
+
+server:
+  port: ${frontend.server.port:8090}
+
+frontend:
+  gateway:
+    base-url: ${frontend.gateway.url:http://localhost:8080}
+  auth:
+    cookie-name: ${frontend.auth.cookie-name:auth-token}
+    user-id-cookie-name: ${frontend.auth.user-id-cookie-name:user-id}
+    username-cookie-name: username
+  upload:
+    max-file-size-bytes: 5242880
+  user-lookup:
+    limit: 1000

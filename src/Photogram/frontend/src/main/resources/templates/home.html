@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Photogram</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">Photogram</a>
+        <nav class="menu">
+          <a href="/users">Users</a>
+          <a th:if="${isAuthorized}" th:href="@{'/users/' + ${currentUserId} + '/collection'}">My Collection</a>
+        </nav>
+        <div class="spacer"></div>
+        <form th:if="${isAuthorized}" method="post" action="/auth/logout">
+          <input type="hidden" name="next" value="/" />
+          <span class="user-pill" th:if="${currentUsername != null}" th:text="${currentUsername}">username</span>
+          <button class="button" type="submit">Logout</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="container stack feed-shell">
+      <div th:if="${success}" class="banner ok" th:text="${success}">ok</div>
+      <div th:if="${error}" class="banner err" th:text="${error}">error</div>
+
+      <div class="surface pad stack auth-card" th:unless="${isAuthorized}">
+        <h2 class="section-title" style="margin-top: 0;">Welcome To Photogram</h2>
+        <form method="post" class="stack auth-form">
+          <input type="hidden" name="next" value="/" />
+          <input class="input full" name="username" placeholder="username" required />
+          <input class="input full" type="password" name="password" placeholder="password" required />
+          <div class="auth-row">
+            <button class="button primary" type="submit" formaction="/auth/login">Login</button>
+            <button class="button" type="submit" formaction="/auth/register">Register</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="surface pad stack" th:if="${isAuthorized}">
+        <h2 class="section-title" style="margin-top: 0;">Welcome Back</h2>
+        <div class="row">
+          <a class="button" href="/users">Open Users</a>
+          <a class="button primary" th:href="@{'/users/' + ${currentUserId} + '/collection'}">Go To My Collection</a>
+        </div>
+      </div>
+
+      <section>
+        <h2 class="section-title">Users Preview</h2>
+        <div class="stack">
+          <a class="post-card" th:each="user : ${previewUsers}" th:href="@{'/users/' + ${user.userId} + '/collection'}">
+            <div class="post-head">
+              <span class="avatar"></span>
+              <strong th:text="${user.username}">username</strong>
+            </div>
+            <div class="post-body">
+              <span class="meta" th:text="${user.userId}">uid</span>
+            </div>
+          </a>
+          <div class="surface pad" th:if="${#lists.isEmpty(previewUsers)}">
+            <span class="meta">No users yet</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

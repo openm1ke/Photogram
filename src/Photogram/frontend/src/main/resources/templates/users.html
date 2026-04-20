@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Photogram - Users</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">Photogram</a>
+        <nav class="menu">
+          <a href="/users">Users</a>
+          <a th:if="${isAuthorized}" th:href="@{'/users/' + ${currentUserId} + '/collection'}">My Collection</a>
+        </nav>
+        <div class="spacer"></div>
+        <form th:if="${isAuthorized}" method="post" action="/auth/logout">
+          <input type="hidden" name="next" value="/users" />
+          <span class="user-pill" th:if="${currentUsername != null}" th:text="${currentUsername}">username</span>
+          <button class="button" type="submit">Logout</button>
+        </form>
+        <a th:unless="${isAuthorized}" class="button" href="/">Login</a>
+      </div>
+    </header>
+
+    <main class="container stack feed-shell">
+      <div th:if="${success}" class="banner ok" th:text="${success}">ok</div>
+      <div th:if="${error}" class="banner err" th:text="${error}">error</div>
+
+      <form method="get" action="/users" class="surface pad row">
+        <input class="input" type="number" name="limit" min="1" th:value="${limit}" />
+        <input class="input" type="number" name="skip" min="0" th:value="${skip}" />
+        <button class="button" type="submit">Apply</button>
+      </form>
+
+      <section class="stack">
+        <a class="post-card" th:each="user : ${users}" th:href="@{'/users/' + ${user.userId} + '/collection'}">
+          <div class="post-head">
+            <span class="avatar"></span>
+            <strong th:text="${user.username}">username</strong>
+          </div>
+          <div class="post-body stack">
+            <span class="meta" th:text="'User: ' + ${user.userId}">uid</span>
+            <span class="meta" th:text="'Collection: ' + ${user.collectionId}">cid</span>
+          </div>
+        </a>
+        <div class="surface pad" th:if="${#lists.isEmpty(users)}">
+          <span class="meta">No users on this page</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
