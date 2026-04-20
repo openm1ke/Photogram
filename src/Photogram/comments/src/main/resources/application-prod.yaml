@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${comments.datasource.url:jdbc:postgresql://localhost:5432/comments_db}
+    driver-class-name: org.postgresql.Driver
+    username: ${comments.datasource.username:comments}
+    password: ${comments.datasource.password:comments}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  config:
+    import:
+      - optional:file:./env/prod.env[.properties]
+      - optional:file:../env/prod.env[.properties]
+      - optional:file:../../env/prod.env[.properties]

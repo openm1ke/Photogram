@@ -29,12 +29,59 @@
 Swagger UI:
 - `http://localhost:8081/swagger-ui/index.html`
 
+## API сервиса comments
+
+Базовый URL: `http://localhost:8082`
+
+1. `POST /images/{image_id}/comments`  
+   Тело: `{"comment_text":"string","user_id":"uuid"}`
+2. `GET /images/{image_id}/comments`
+3. `GET /images/{image_id}/comments/{comment_id}`
+4. `DELETE /images/{image_id}/comments/{comment_id}`
+
+Swagger UI:
+- `http://localhost:8082/swagger-ui/index.html`
+
+## Бизнес-логика comments
+
+Сервис комментариев реализует:
+- добавление комментария к изображению;
+- получение всех комментариев изображения (только неудалённые);
+- получение конкретного комментария изображения (только неудалённый);
+- удаление комментария по принципу `soft delete` (проставляется флаг удаления).
+
+Сущность `Comment` хранит:
+- `comment_id`;
+- `image_id`;
+- `user_id`;
+- `comment_text`;
+- `is_deleted`;
+- `created_at`.
+
 ## Конфигурация и профили
 
 Файлы конфигурации users:
 - `users/src/main/resources/application.yaml` — базовый конфиг.
 - `users/src/main/resources/application-local.yaml` — профиль `local`.
 - `users/src/main/resources/application-prod.yaml` — профиль `prod`.
+
+Файлы конфигурации comments:
+- `comments/src/main/resources/application.yaml` — базовый конфиг.
+- `comments/src/main/resources/application-local.yaml` — профиль `local` (H2).
+- `comments/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
+
+Вынесенные параметры users:
+- `users.server.port`
+- `users.auth.cookie-name`
+- `users.datasource.username`
+- `users.datasource.password`
+- `users.datasource.url` (prod)
+
+Вынесенные параметры comments:
+- `comments.server.port`
+- `comments.datasource.username`
+- `comments.datasource.password`
+- `comments.datasource.url` (prod)
 
 Внешние env-файлы профилей:
 - `env/local.env`
@@ -54,10 +101,22 @@ Swagger UI:
 ./gradlew :users:bootRun --args='--spring.profiles.active=local'
 ```
 
+Локальный запуск comments:
+
+```bash
+./gradlew :comments:bootRun --args='--spring.profiles.active=local'
+```
+
 Сборка jar users (имя фиксировано: `app.jar`):
 
 ```bash
 ./gradlew :users:bootJar
+```
+
+Сборка jar comments (имя фиксировано: `app.jar`):
+
+```bash
+./gradlew :comments:bootJar
 ```
 
 ## Docker (users)
@@ -69,6 +128,17 @@ Dockerfile расположен в `users/Dockerfile` и использует у
 ```bash
 ./gradlew :users:bootJar
 docker build -f users/Dockerfile -t photogram-users ./users
+```
+
+## Docker (comments)
+
+Dockerfile расположен в `comments/Dockerfile` и использует уже собранный jar (без сборки внутри Docker).
+
+Пример:
+
+```bash
+./gradlew :comments:bootJar
+docker build -f comments/Dockerfile -t photogram-comments ./comments
 ```
 
 ## Тесты и качество кода
@@ -112,13 +182,28 @@ docker build -f users/Dockerfile -t photogram-users ./users
 ./gradlew :users:check
 ```
 
+Проверка только comments:
+
+```bash
+./gradlew :comments:check
+```
+
 Отчёт покрытия users:
 
 ```bash
 ./gradlew :users:jacocoTestReport
 ```
 
+Отчёт покрытия comments:
+
+```bash
+./gradlew :comments:jacocoTestReport
+```
+
 ## Ручная проверка API
 
 Готовые HTTP-запросы для users:
 - `rest/users-api.rest`
+
+Готовые HTTP-запросы для comments:
+- `rest/comments-api.rest`

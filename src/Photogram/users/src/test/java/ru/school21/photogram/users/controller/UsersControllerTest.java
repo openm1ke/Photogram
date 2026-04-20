@@ -29,6 +29,8 @@ class UsersControllerTest {
   private static final String USERS_PATH_PREFIX = "/users/";
   private static final String COLLECTIONS_PATH_SUFFIX = "/collections";
   private static final String IMAGE_ID = "img-1";
+  private static final String IMAGE_BODY_PREFIX = "{\"image_id\":\"";
+  private static final String IMAGE_BODY_SUFFIX = "\"}";
 
   private MockMvc mockMvc;
   private UsersService usersService;
@@ -57,7 +59,7 @@ class UsersControllerTest {
         .perform(
             post(USERS_PATH_PREFIX + requestedUserId + COLLECTIONS_PATH_SUFFIX)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"image_id\":\"" + IMAGE_ID + "\"}"))
+                .content(IMAGE_BODY_PREFIX + IMAGE_ID + IMAGE_BODY_SUFFIX))
         .andExpect(status().isForbidden());
     verify(authService, times(1)).getAuthorizedUserId("t");
   }
@@ -100,7 +102,7 @@ class UsersControllerTest {
         .perform(
             post(USERS_PATH_PREFIX + userId + COLLECTIONS_PATH_SUFFIX)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"image_id\":\"" + IMAGE_ID + "\"}"))
+                .content(IMAGE_BODY_PREFIX + IMAGE_ID + IMAGE_BODY_SUFFIX))
         .andExpect(status().isOk());
 
     verify(usersService, times(1)).addImageToCollection(userId, IMAGE_ID);
@@ -118,9 +120,23 @@ class UsersControllerTest {
         .perform(
             delete(USERS_PATH_PREFIX + userId + COLLECTIONS_PATH_SUFFIX)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"image_id\":\"" + IMAGE_ID + "\"}"))
+                .content(IMAGE_BODY_PREFIX + IMAGE_ID + IMAGE_BODY_SUFFIX))
         .andExpect(status().isOk());
 
     verify(usersService, times(1)).removeImageFromCollection(userId, IMAGE_ID);
+  }
+
+  @Test
+  void addImageShouldReturnUnauthorizedWithoutToken() throws Exception {
+    UUID requestedUserId = UUID.randomUUID();
+    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.empty());
+
+    mockMvc
+        .perform(
+            post(USERS_PATH_PREFIX + requestedUserId + COLLECTIONS_PATH_SUFFIX)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(IMAGE_BODY_PREFIX + IMAGE_ID + IMAGE_BODY_SUFFIX))
+        .andExpect(status().isUnauthorized());
+    verify(tokenResolver, times(1)).resolve(Mockito.any());
   }
 }

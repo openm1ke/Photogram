@@ -1,7 +1,9 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/users_db
+    url: ${users.datasource.url:jdbc:postgresql://localhost:5432/users_db}
     driver-class-name: org.postgresql.Driver
+    username: ${users.datasource.username:users}
+    password: ${users.datasource.password:users}
   jpa:
     hibernate:
       ddl-auto: update

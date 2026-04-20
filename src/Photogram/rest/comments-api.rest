@@ -1,0 +1,24 @@
+@host = http://localhost:8082
+@imageId = image-1
+@userId = 00000000-0000-0000-0000-000000000010
+
+### Add comment
+POST {{host}}/images/{{imageId}}/comments
+Content-Type: application/json
+
+{
+  "comment_text": "First comment",
+  "user_id": "{{userId}}"
+}
+
+### Get all comments for image
+GET {{host}}/images/{{imageId}}/comments
+
+### Set coomentId
+@commentId = SET_COMMENT_ID
+
+### Get one comment for image
+GET {{host}}/images/{{imageId}}/comments/{{commentId}}
+
+### Delete comment for image
+DELETE {{host}}/images/{{imageId}}/comments/{{commentId}}

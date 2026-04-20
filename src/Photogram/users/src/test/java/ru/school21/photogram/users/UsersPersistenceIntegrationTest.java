@@ -8,12 +8,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import ru.school21.photogram.users.entity.UserCollectionEntity;
 import ru.school21.photogram.users.entity.UserEntity;
 import ru.school21.photogram.users.repository.UserCollectionRepository;
 import ru.school21.photogram.users.repository.UserRepository;
 
 @SpringBootTest
+@ActiveProfiles("local")
 class UsersPersistenceIntegrationTest {
   @Autowired private UserRepository userRepository;
   @Autowired private UserCollectionRepository userCollectionRepository;

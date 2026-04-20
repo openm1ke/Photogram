@@ -1,6 +1,10 @@
 spring:
   application:
     name: comments
+  profiles:
+    default: prod
+  jpa:
+    open-in-view: false
 
 server:
-  port: 8082
+  port: ${comments.server.port:8082}

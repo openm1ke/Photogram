@@ -67,6 +67,16 @@ class AuthServiceTest {
   }
 
   @Test
+  void authorizeShouldFailForMissingUser() {
+    when(userRepository.findByUsernameIgnoreCase(ALICE)).thenReturn(Optional.empty());
+
+    assertThrows(
+        UnauthorizedException.class,
+        () -> authService.authorize(ALICE, SECRET),
+        "Authorize must fail when user does not exist");
+  }
+
+  @Test
   void authorizeShouldCreateSessionAndReturnToken() {
     UserEntity user = new UserEntity();
     UUID userId = UUID.randomUUID();

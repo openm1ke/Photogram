@@ -26,6 +26,8 @@ import ru.school21.photogram.users.util.TokenResolver;
 
 class AuthControllerTest {
   private static final String COOKIE_NAME = "auth-token";
+  private static final String AUTHORIZATION_PATH = "/authorization";
+  private static final String TOKEN = "token";
 
   private MockMvc mockMvc;
   private AuthService authService;
@@ -67,7 +69,7 @@ class AuthControllerTest {
 
     mockMvc
         .perform(
-            post("/authorization")
+            post(AUTHORIZATION_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"alice\",\"password\":\"secret\"}"))
         .andExpect(status().isOk())
@@ -81,16 +83,25 @@ class AuthControllerTest {
   void checkAuthorizationShouldReturnUnauthorizedWithoutToken() throws Exception {
     when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.empty());
 
-    mockMvc.perform(get("/authorization")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get(AUTHORIZATION_PATH)).andExpect(status().isUnauthorized());
     verify(tokenResolver, times(1)).resolve(Mockito.any());
   }
 
   @Test
   void checkAuthorizationShouldReturnOkForValidToken() throws Exception {
-    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.of("token"));
-    when(authService.isAuthorized("token")).thenReturn(true);
+    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.of(TOKEN));
+    when(authService.isAuthorized(TOKEN)).thenReturn(true);
 
-    mockMvc.perform(get("/authorization")).andExpect(status().isOk());
-    verify(authService, times(1)).isAuthorized("token");
+    mockMvc.perform(get(AUTHORIZATION_PATH)).andExpect(status().isOk());
+    verify(authService, times(1)).isAuthorized(TOKEN);
+  }
+
+  @Test
+  void checkAuthorizationShouldReturnUnauthorizedForInactiveToken() throws Exception {
+    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.of(TOKEN));
+    when(authService.isAuthorized(TOKEN)).thenReturn(false);
+
+    mockMvc.perform(get(AUTHORIZATION_PATH)).andExpect(status().isUnauthorized());
+    verify(authService, times(1)).isAuthorized(TOKEN);
   }
 }

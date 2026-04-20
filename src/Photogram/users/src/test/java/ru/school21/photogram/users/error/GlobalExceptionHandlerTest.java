@@ -10,10 +10,15 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,6 +45,23 @@ class GlobalExceptionHandlerTest {
                     .content("{\"name\":\"\"}"))
             .andReturn();
     assertEquals(400, result.getResponse().getStatus(), "Validation should map to 400");
+  }
+
+  @Test
+  void shouldHandleValidationErrorWithoutFieldErrors() throws Exception {
+    BeanPropertyBindingResult bindingResult =
+        new BeanPropertyBindingResult(new Object(), "testObject");
+    bindingResult.addError(new ObjectError("testObject", "global invalid"));
+    MethodArgumentNotValidException exception =
+        new MethodArgumentNotValidException((MethodParameter) null, bindingResult);
+
+    ResponseEntity<ApiErrorResponse> response =
+        new GlobalExceptionHandler().handleValidation(exception);
+
+    assertEquals(
+        "Validation failed",
+        response.getBody().message(),
+        "Validation without field errors should use fallback message");
   }
 
   @Test

@@ -7,7 +7,7 @@ spring:
     open-in-view: false
 
 server:
-  port: 8081
+  port: ${users.server.port:8081}
 
 users:
   auth:
