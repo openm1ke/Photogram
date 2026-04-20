@@ -17,7 +17,6 @@ import org.mockito.Mockito;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import ru.school21.photogram.gateway.client.CommentsClient;
 import ru.school21.photogram.gateway.dto.CommentResponse;
 import ru.school21.photogram.gateway.error.GlobalExceptionHandler;
 import ru.school21.photogram.gateway.service.GatewayService;
@@ -26,14 +25,11 @@ import ru.school21.photogram.gateway.service.GatewayService;
 class CommentsGatewayControllerTest {
   private MockMvc mockMvc;
   private GatewayService gatewayService;
-  private CommentsClient commentsClient;
 
   @BeforeEach
   void setUp() {
     gatewayService = Mockito.mock(GatewayService.class);
-    commentsClient = Mockito.mock(CommentsClient.class);
-    CommentsGatewayController controller =
-        new CommentsGatewayController(gatewayService, commentsClient);
+    CommentsGatewayController controller = new CommentsGatewayController(gatewayService);
     mockMvc =
         MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(new GlobalExceptionHandler())
@@ -60,7 +56,7 @@ class CommentsGatewayControllerTest {
   void getAndDeleteShouldDelegate() throws Exception {
     UUID userId = UUID.randomUUID();
     UUID commentId = UUID.randomUUID();
-    when(commentsClient.getComments("img-1"))
+    when(gatewayService.getComments("img-1"))
         .thenReturn(List.of(new CommentResponse(commentId, "img-1", userId, "hello")));
 
     mockMvc
@@ -69,6 +65,7 @@ class CommentsGatewayControllerTest {
         .andExpect(jsonPath("$[0].commentText").value("hello"));
 
     mockMvc.perform(delete("/images/img-1/comments/" + commentId)).andExpect(status().isOk());
+    verify(gatewayService, times(1)).getComments("img-1");
     verify(gatewayService, times(1))
         .deleteOwnComment(Mockito.eq("img-1"), Mockito.eq(commentId), Mockito.any());
   }

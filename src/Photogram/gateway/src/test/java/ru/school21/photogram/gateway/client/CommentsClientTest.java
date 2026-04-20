@@ -58,11 +58,16 @@ class CommentsClientTest {
         .expect(requestTo(BASE_URL + "/images/" + IMAGE_ID + "/comments/" + commentId))
         .andExpect(method(HttpMethod.DELETE))
         .andRespond(withSuccess());
+    server
+        .expect(requestTo(BASE_URL + "/healthcheck"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess());
 
     assertEquals(commentId, commentsClient.addComment(IMAGE_ID, "hello", userId).commentId());
     assertEquals(1, commentsClient.getComments(IMAGE_ID).size());
     assertEquals(commentId, commentsClient.getComment(IMAGE_ID, commentId).commentId());
     commentsClient.deleteComment(IMAGE_ID, commentId);
+    commentsClient.healthcheck();
     server.verify();
   }
 }

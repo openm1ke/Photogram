@@ -11,19 +11,19 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import ru.school21.photogram.gateway.client.ImagesClient;
 import ru.school21.photogram.gateway.dto.ImageResponse;
 import ru.school21.photogram.gateway.error.GlobalExceptionHandler;
+import ru.school21.photogram.gateway.service.GatewayService;
 
 @SuppressWarnings("PMD")
 class ImagesGatewayControllerTest {
   private MockMvc mockMvc;
-  private ImagesClient imagesClient;
+  private GatewayService gatewayService;
 
   @BeforeEach
   void setUp() {
-    imagesClient = Mockito.mock(ImagesClient.class);
-    ImagesGatewayController controller = new ImagesGatewayController(imagesClient);
+    gatewayService = Mockito.mock(GatewayService.class);
+    ImagesGatewayController controller = new ImagesGatewayController(gatewayService);
     mockMvc =
         MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(new GlobalExceptionHandler())
@@ -32,7 +32,7 @@ class ImagesGatewayControllerTest {
 
   @Test
   void getImageShouldReturnOk() throws Exception {
-    when(imagesClient.getImage("img-1"))
+    when(gatewayService.getImage("img-1"))
         .thenReturn(new ImageResponse("img-1", UUID.randomUUID(), "b64"));
 
     mockMvc

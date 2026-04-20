@@ -102,4 +102,9 @@ public class UsersClient {
         .retrieve()
         .body(new ParameterizedTypeReference<>() {});
   }
+
+  /** Calls users-service {@code GET /healthcheck}. */
+  public void healthcheck() {
+    usersRestClient.get().uri("/healthcheck").retrieve().toBodilessEntity();
+  }
 }

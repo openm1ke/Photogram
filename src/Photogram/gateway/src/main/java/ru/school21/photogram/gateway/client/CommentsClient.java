@@ -56,4 +56,9 @@ public class CommentsClient {
         .retrieve()
         .toBodilessEntity();
   }
+
+  /** Calls comments-service {@code GET /healthcheck}. */
+  public void healthcheck() {
+    commentsRestClient.get().uri("/healthcheck").retrieve().toBodilessEntity();
+  }
 }

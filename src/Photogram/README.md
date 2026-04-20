@@ -115,6 +115,111 @@ Swagger UI:
 - `image_base64`;
 - `is_deleted`.
 
+## Устойчивость к отказам (Part 5)
+
+### Healthcheck endpoints
+
+Во всех модулях реализован endpoint:
+- `GET /healthcheck` -> `200 OK`, если модуль запущен.
+
+### Rollback в gateway
+
+Реализована полная компенсация для операций, затрагивающих `users` и `images`:
+
+- `POST /users/me/collections`:
+  1) gateway создаёт изображение в `images`;
+  2) добавляет `image_id` в коллекцию в `users`;
+  3) если шаг 2 падает, gateway удаляет созданное изображение в `images`.
+
+- `DELETE /users/me/collections`:
+  1) gateway удаляет `image_id` из коллекции в `users`;
+  2) удаляет изображение в `images`;
+  3) если шаг 2 падает, gateway добавляет `image_id` обратно в коллекцию в `users`.
+
+### Retry + Circuit Breaker для всех GET в gateway
+
+Для всех чтений через gateway (`GET /users`, `GET /users/{id}/collections`,
+`GET /images/{id}`, `GET /images/{id}/comments`) используется in-memory resilience-слой:
+
+- **Retry**:
+  - повтор запроса до `max-attempts` для временных ошибок (`5xx`, `ResourceAccessException`);
+  - задержка между попытками `delay-ms`.
+
+- **Circuit Breaker**:
+  - после `failure-threshold` неуспешных read-операций открывается circuit (`OPEN`);
+  - в `OPEN` gateway сразу возвращает `503`, без downstream-вызова;
+  - после `open-timeout-ms` выполняется проба восстановления:
+    - сначала вызывается downstream `GET /healthcheck`;
+    - при успехе circuit переходит в `HALF_OPEN`, пропускается реальный `GET`;
+    - если реальный `GET` успешен -> `CLOSED`, иначе снова `OPEN`.
+
+В логах gateway пишутся переходы состояний circuit breaker:
+- `CLOSED -> OPEN`
+- `OPEN -> HALF_OPEN`
+- `HALF_OPEN -> CLOSED` (или обратно в `OPEN` при неудаче).
+
+### Альтернатива `Thread.sleep` в retry
+
+В текущей реализации задержка между retry-итерациями сделана через `Thread.sleep`.
+Для учебного проекта это нормально и прозрачно.
+
+Альтернативный вариант для дальнейшего развития: `ScheduledExecutorService` +
+`CompletableFuture.delayedExecutor(...)`.
+
+Суть подхода:
+- вместо прямого `sleep` создаётся отложенная задача на scheduler;
+- задача по таймеру завершает `CompletableFuture`;
+- код продолжает выполнение после завершения future.
+
+Зачем так делать:
+- архитектурно это более управляемый вариант, чем прямой `sleep`;
+- проще эволюционировать в сторону неблокирующей/асинхронной модели;
+- удобнее централизованно управлять механизмом задержек и тестированием.
+
+Важно: в текущем синхронном MVC-потоке и `sleep`, и `future.join()` всё равно удерживают
+пользовательский запрос до завершения retry-паузы. Полностью неблокирующий подход потребует
+асинхронного контракта (например, `CompletableFuture` без `join` или reactive-пайплайн).
+
+Пример, как заменить `Thread.sleep` на scheduler-паузу:
+
+```java
+private final ScheduledExecutorService scheduler =
+    Executors.newSingleThreadScheduledExecutor();
+
+private void waitDelay() {
+  if (retryDelayMs <= 0L) {
+    return;
+  }
+
+  Executor delayed = CompletableFuture.delayedExecutor(
+      retryDelayMs, TimeUnit.MILLISECONDS, scheduler
+  );
+
+  CompletableFuture<Void> pause = new CompletableFuture<>();
+  delayed.execute(() -> pause.complete(null));
+  pause.join(); // в sync MVC это всё еще блокирует request thread
+}
+```
+
+### Автоматический demo-скрипт
+
+Скрипт:
+- `scripts/gateway-resilience-check.sh`
+
+Что делает скрипт:
+- поднимает `users/comments/images/gateway` через `gradle :module:bootRun` c профилем `local`;
+- использует file-based H2 только в режиме скрипта (`DB_CLOSE_ON_EXIT=FALSE`);
+- проверяет `healthcheck`;
+- прогоняет сценарии baseline, retry+circuit breaker, rollback;
+- печатает для каждого шага HTTP-статус и время ответа;
+- печатает итог `Passed/Failed`.
+
+Поведение cleanup:
+- по умолчанию временные H2-файлы скрипта удаляются;
+- логи остаются в `build/resilience-check-logs`;
+- чтобы сохранить временные артефакты:
+  - `PRESERVE_ARTIFACTS=true ./scripts/gateway-resilience-check.sh`
+
 ## Конфигурация и профили
 
 Файлы конфигурации users:
@@ -162,6 +267,10 @@ Swagger UI:
 - `users.service.url`
 - `comments.service.url`
 - `images.service.url`
+- `gateway.retry.max-attempts`
+- `gateway.retry.delay-ms`
+- `gateway.cb.failure-threshold`
+- `gateway.cb.open-timeout-ms`
 
 Внешние env-файлы профилей:
 - `env/local.env`
@@ -360,3 +469,9 @@ docker build -f gateway/Dockerfile -t photogram-gateway ./gateway
 
 Готовые HTTP-запросы для images:
 - `rest/images-api.rest`
+
+Готовые HTTP-запросы для gateway:
+- `rest/gateway-api.rest`
+
+Сценарий resilience/rollback для gateway:
+- `rest/gateway-resilience-demo.rest`

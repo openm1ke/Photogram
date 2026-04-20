@@ -16,3 +16,10 @@ gateway:
     base-url: ${comments.service.url:http://localhost:8082}
   images:
     base-url: ${images.service.url:http://localhost:8083}
+  resilience:
+    retry:
+      max-attempts: ${gateway.retry.max-attempts:3}
+      delay-ms: ${gateway.retry.delay-ms:150}
+    circuit-breaker:
+      failure-threshold: ${gateway.cb.failure-threshold:3}
+      open-timeout-ms: ${gateway.cb.open-timeout-ms:5000}

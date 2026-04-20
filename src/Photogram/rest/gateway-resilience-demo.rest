@@ -1,0 +1,80 @@
+@gatewayHost = http://localhost:8080
+@contentType = application/json
+@username = resilience_user
+@password = secret
+
+### 0) Register user
+POST {{gatewayHost}}/registration
+Content-Type: {{contentType}}
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### 1) Login and save token/userId
+POST {{gatewayHost}}/authorization
+Content-Type: {{contentType}}
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  client.global.set("gwToken", body.token);
+  client.global.set("gwUserId", body.userId);
+%}
+
+### 2) Baseline GET (all services UP)
+GET {{gatewayHost}}/users?limit=1&skip=0
+
+### 3) Circuit breaker + retry demo for GET /users
+# Step A: stop users module
+# Step B: execute this request N times (N = gateway.cb.failure-threshold)
+# Expected: first N requests will try downstream with retry and fail (5xx/503/connection error).
+GET {{gatewayHost}}/users?limit=1&skip=0
+
+### 4) Circuit OPEN check
+# Execute one more time right after step 3, without starting users module.
+# Expected: immediate 503 from gateway (circuit is open, no downstream call).
+GET {{gatewayHost}}/users?limit=1&skip=0
+
+### 5) Circuit recovery (half-open -> closed)
+# Step A: start users module
+# Step B: wait for gateway.cb.open-timeout-ms
+# Step C: run request below
+# Expected: 200, circuit closes after successful probe.
+GET {{gatewayHost}}/users?limit=1&skip=0
+
+### 6) Prepare image for rollback demo
+POST {{gatewayHost}}/users/me/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{gwToken}}
+
+{
+  "image_base64": "cm9sbGJhY2stdGVzdA=="
+}
+> {%
+  const body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+  if (body.imageIds && body.imageIds.length > 0) {
+    client.global.set("rollbackImageId", body.imageIds[body.imageIds.length - 1]);
+  }
+%}
+
+### 7) Rollback demo for DELETE /users/me/collections
+# Step A: stop images module
+# Step B: run request below
+# Expected: gateway fails request and performs rollback in users service
+#           (image id should remain in collection).
+DELETE {{gatewayHost}}/users/me/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{gwToken}}
+
+{
+  "image_id": "{{rollbackImageId}}"
+}
+
+### 8) Verify rollback result in users collection
+# With users module UP, image id from rollbackImageId should still be present.
+GET {{gatewayHost}}/users/{{gwUserId}}/collections

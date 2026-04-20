@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import ru.school21.photogram.gateway.client.CommentsClient;
 import ru.school21.photogram.gateway.dto.CommentGatewayCreateRequest;
 import ru.school21.photogram.gateway.dto.CommentResponse;
 import ru.school21.photogram.gateway.service.GatewayService;
@@ -23,7 +22,6 @@ import ru.school21.photogram.gateway.service.GatewayService;
 @RestController
 public class CommentsGatewayController {
   private final GatewayService gatewayService;
-  private final CommentsClient commentsClient;
 
   /** Adds comment for currently authorized user (user id resolved from cookie/token context). */
   @PostMapping("/images/{image_id}/comments")
@@ -37,7 +35,7 @@ public class CommentsGatewayController {
   /** Returns all comments by image id. */
   @GetMapping("/images/{image_id}/comments")
   public List<CommentResponse> getComments(@PathVariable("image_id") String imageId) {
-    return commentsClient.getComments(imageId);
+    return gatewayService.getComments(imageId);
   }
 
   /** Deletes own comment by image/comment ids. */

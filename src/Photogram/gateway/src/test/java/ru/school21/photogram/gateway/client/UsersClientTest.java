@@ -130,9 +130,14 @@ class UsersClientTest {
                     + "\",\"username\":\"alice\","
                     + "\"collectionId\":\"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\"}]",
                 MediaType.APPLICATION_JSON));
+    server
+        .expect(requestTo(BASE_URL + "/healthcheck"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess());
 
     assertEquals(userId, usersClient.getUserCollection(userId).userId());
     assertEquals("alice", usersClient.getUsers(10, 0).getFirst().username());
+    usersClient.healthcheck();
     server.verify();
   }
 }

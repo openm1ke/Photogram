@@ -44,4 +44,9 @@ public class ImagesClient {
         .retrieve()
         .toBodilessEntity();
   }
+
+  /** Calls images-service {@code GET /healthcheck}. */
+  public void healthcheck() {
+    imagesRestClient.get().uri("/healthcheck").retrieve().toBodilessEntity();
+  }
 }

@@ -46,10 +46,15 @@ class ImagesClientTest {
         .expect(requestTo(BASE_URL + "/images/img-1"))
         .andExpect(method(HttpMethod.DELETE))
         .andRespond(withSuccess());
+    server
+        .expect(requestTo(BASE_URL + "/healthcheck"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess());
 
     assertEquals("img-1", imagesClient.addImage(new ImageCreateRequest("b64", userId)).imageId());
     assertEquals("img-1", imagesClient.getImage("img-1").imageId());
     imagesClient.deleteImage("img-1");
+    imagesClient.healthcheck();
     server.verify();
   }
 }
