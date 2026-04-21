@@ -1,0 +1,103 @@
+databaseChangeLog:
+  - changeSet:
+      id: users-001-create-users
+      author: photogram
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_users
+              - column:
+                  name: username
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_users_username
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: collection_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_users_collection_id
+
+  - changeSet:
+      id: users-002-create-user-collections
+      author: photogram
+      changes:
+        - createTable:
+            tableName: user_collections
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_user_collections
+
+  - changeSet:
+      id: users-003-create-user-collection-images
+      author: photogram
+      changes:
+        - createTable:
+            tableName: user_collection_images
+            columns:
+              - column:
+                  name: collection_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: image_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: user_collection_images
+            columnNames: collection_id, image_id
+            constraintName: pk_user_collection_images
+        - addForeignKeyConstraint:
+            baseTableName: user_collection_images
+            baseColumnNames: collection_id
+            referencedTableName: user_collections
+            referencedColumnNames: id
+            constraintName: fk_user_collection_images_collection_id
+            onDelete: CASCADE
+
+  - changeSet:
+      id: users-004-create-auth-sessions
+      author: photogram
+      changes:
+        - createTable:
+            tableName: auth_sessions
+            columns:
+              - column:
+                  name: token
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_auth_sessions
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false

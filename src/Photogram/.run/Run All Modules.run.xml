@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Run All Modules" type="CompoundRunConfigurationType">
+    <toRun name="Comments Local" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Frontend Local" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Gateway Local" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Images Local" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Users Local" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

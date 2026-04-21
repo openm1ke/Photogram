@@ -4,9 +4,12 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: ${images.datasource.username:images}
     password: ${images.datasource.password:images}
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
   config:
     import:
       - optional:file:./env/prod.env[.properties]

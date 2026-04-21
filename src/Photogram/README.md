@@ -248,18 +248,18 @@ private void waitDelay() {
 
 Файлы конфигурации users:
 - `users/src/main/resources/application.yaml` — базовый конфиг.
-- `users/src/main/resources/application-local.yaml` — профиль `local`.
-- `users/src/main/resources/application-prod.yaml` — профиль `prod`.
+- `users/src/main/resources/application-local.yaml` — профиль `local` (H2, Liquibase выключен).
+- `users/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL, Liquibase + `ddl-auto=validate`).
 
 Файлы конфигурации comments:
 - `comments/src/main/resources/application.yaml` — базовый конфиг.
-- `comments/src/main/resources/application-local.yaml` — профиль `local` (H2).
-- `comments/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
+- `comments/src/main/resources/application-local.yaml` — профиль `local` (H2, Liquibase выключен).
+- `comments/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL, Liquibase + `ddl-auto=validate`).
 
 Файлы конфигурации images:
 - `images/src/main/resources/application.yaml` — базовый конфиг.
-- `images/src/main/resources/application-local.yaml` — профиль `local` (H2).
-- `images/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL).
+- `images/src/main/resources/application-local.yaml` — профиль `local` (H2, Liquibase выключен).
+- `images/src/main/resources/application-prod.yaml` — профиль `prod` (PostgreSQL, Liquibase + `ddl-auto=validate`).
 
 Файлы конфигурации gateway:
 - `gateway/src/main/resources/application.yaml` — базовый конфиг.
@@ -419,6 +419,49 @@ Dockerfile расположен в `gateway/Dockerfile` и использует 
 ```bash
 ./gradlew :gateway:bootJar
 docker build -f gateway/Dockerfile -t photogram-gateway ./gateway
+```
+
+## Docker (frontend)
+
+Dockerfile расположен в `frontend/Dockerfile` и использует уже собранный jar (без сборки внутри Docker).
+
+Пример:
+
+```bash
+./gradlew :frontend:bootJar
+docker build -f frontend/Dockerfile -t photogram-frontend ./frontend
+```
+
+## Docker Compose (Part 7)
+
+Файлы orchestration:
+- `docker-compose.yml`
+- `deploy/nginx/nginx.conf`
+- `deploy/postgres/init/01-create-photogram-databases.sh`
+
+Что поднимается:
+- `users`, `comments`, `images`, `gateway`
+- единый контейнер `postgres` с отдельными БД: `users_db`, `comments_db`, `images_db`
+- `nginx` (единственная внешняя точка входа)
+
+Важно:
+- наружу опубликован только `nginx` (`http://localhost`);
+- `nginx` проксирует только в `gateway`;
+- схема БД создаётся Liquibase при старте сервисов в профиле `prod`;
+- Hibernate в `prod` работает в режиме `validate`.
+- все параметры берутся из `env/prod.env` (единый источник для compose и spring-конфигурации).
+
+Запуск:
+
+```bash
+./gradlew :users:bootJar :comments:bootJar :images:bootJar :gateway:bootJar
+docker compose up --build
+```
+
+Остановка:
+
+```bash
+docker compose down
 ```
 
 ## Тесты и качество кода

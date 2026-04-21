@@ -3,7 +3,6 @@ package ru.school21.photogram.images.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import java.util.UUID;
 import lombok.Getter;
@@ -22,7 +21,6 @@ public class ImageEntity {
   @Column(name = "user_id", nullable = false)
   private UUID userId;
 
-  @Lob
   @Column(name = "image_base64", nullable = false, columnDefinition = "TEXT")
   private String imageBase64;
 
