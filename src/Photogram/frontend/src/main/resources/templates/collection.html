@@ -23,19 +23,20 @@
       </div>
     </header>
 
-    <main class="container stack feed-shell">
+    <main class="container stack feed-shell users-shell">
       <div th:if="${success}" class="banner ok" th:text="${success}">ok</div>
       <div th:if="${error}" class="banner err" th:text="${error}">error</div>
 
-      <section class="post-card">
-        <div class="post-head">
-          <span class="avatar"></span>
-          <strong th:text="${ownerUserId}">owner</strong>
+      <section class="surface pad collection-summary stack">
+        <div class="collection-topline">
+          <div class="collection-owner">
+            <span class="avatar"></span>
+            <strong>Collection</strong>
+          </div>
+          <span class="meta" th:text="'Images: ' + ${#lists.size(images)}">Images: 0</span>
         </div>
-        <div class="post-body stack">
-        <h2 class="section-title" style="margin-top: 0;" th:text="'Collection Of ' + ${ownerUserId}">Collection</h2>
+        <div class="meta" th:text="'Owner: ' + ${ownerUserId}">owner</div>
         <div class="meta" th:text="'Collection Id: ' + ${collection.collectionId}">collection</div>
-
         <form
           th:if="${ownCollection}"
           method="post"
@@ -46,15 +47,10 @@
           <input class="input" type="file" name="imageFile" accept="image/*" required />
           <button class="button primary" type="submit">Upload</button>
         </form>
-        </div>
       </section>
 
       <section class="stack">
         <div class="post-card image-card" th:each="image : ${images}">
-          <div class="post-head">
-            <span class="avatar"></span>
-            <strong th:text="${ownerUserId}">owner</strong>
-          </div>
           <div class="post-body stack">
           <a th:href="@{'/images/' + ${image.imageId}}">
             <img th:src="'data:image/*;base64,' + ${image.imageBase64}" alt="image" />

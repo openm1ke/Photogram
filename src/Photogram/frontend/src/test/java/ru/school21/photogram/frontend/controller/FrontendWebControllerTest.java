@@ -15,8 +15,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,7 +60,8 @@ class FrontendWebControllerTest {
   void setUp() {
     gatewayApi = Mockito.mock(GatewayApi.class);
     imageUploadService = Mockito.mock(FrontendImageUploadService.class);
-    FrontendWebController controller = new FrontendWebController(gatewayApi, imageUploadService);
+    FrontendWebController controller =
+        new FrontendWebController(gatewayApi, imageUploadService, new ObjectMapper());
     ReflectionTestUtils.setField(controller, "authCookieName", "auth-token");
     ReflectionTestUtils.setField(controller, "userIdCookieName", "user-id");
     ReflectionTestUtils.setField(controller, "usernameCookieName", "username");
@@ -69,16 +72,11 @@ class FrontendWebControllerTest {
   }
 
   @Test
-  void homeShouldRenderWithPreviewUsers() throws Exception {
-    when(gatewayApi.getUsers(6, 0))
-        .thenReturn(
-            List.of(new UserSummaryResponse(UUID.randomUUID(), "alice", UUID.randomUUID())));
-
+  void homeShouldRenderForGuest() throws Exception {
     mockMvc
         .perform(get("/"))
         .andExpect(status().isOk())
         .andExpect(view().name("home"))
-        .andExpect(model().attributeExists("previewUsers"))
         .andExpect(model().attribute("isAuthorized", false));
   }
 
@@ -127,7 +125,9 @@ class FrontendWebControllerTest {
     UUID ownerId = UUID.randomUUID();
     when(gatewayApi.getImage("img-2")).thenReturn(new ImageResponse("img-2", ownerId, "base64"));
     when(gatewayApi.getComments("img-2"))
-        .thenReturn(List.of(new CommentResponse(UUID.randomUUID(), "img-2", ownerId, "hello")));
+        .thenReturn(
+            List.of(
+                new CommentResponse(UUID.randomUUID(), "img-2", ownerId, "hello", Instant.now())));
 
     mockMvc
         .perform(get("/images/img-2"))
@@ -212,6 +212,26 @@ class FrontendWebControllerTest {
     String responseBody =
         "{\"timestamp\":\"2026-01-01T00:00:00Z\",\"status\":409,\"error\":\"Conflict\","
             + "\"message\":\"Username is already taken\"}";
+    when(gatewayApi.register(any()))
+        .thenThrow(
+            new RestClientResponseException(
+                "Conflict", 409, "Conflict", null, responseBody.getBytes(), null));
+
+    mockMvc
+        .perform(
+            post("/auth/register")
+                .param("username", "neo")
+                .param("password", "pwd")
+                .param("next", "/"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/?error=Username%20is%20already%20taken"));
+  }
+
+  @Test
+  void registerShouldRedirectWithNestedApiMessageWhenMessageContainsJson() throws Exception {
+    String responseBody =
+        "{\"timestamp\":\"2026-01-01T00:00:00Z\",\"status\":409,\"error\":\"Conflict\","
+            + "\"message\":\"{\\\"message\\\":\\\"Username is already taken\\\"}\"}";
     when(gatewayApi.register(any()))
         .thenThrow(
             new RestClientResponseException(

@@ -55,6 +55,13 @@
             th:text="'@' + ${commentUsernames[comment.userId] != null ? commentUsernames[comment.userId] : comment.userId} + ' | Comment: ' + ${comment.commentId}">
             meta
           </div>
+          <div
+            class="meta"
+            th:if="${comment.createdAt != null}"
+            th:text="'Created: ' + ${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}">
+            created
+          </div>
+          <div class="meta" th:unless="${comment.createdAt != null}">Created: unknown</div>
           <div th:text="${comment.commentText}">comment</div>
           <form
             th:if="${isAuthorized} and ${currentUserId != null} and ${currentUserId.equals(comment.userId)}"

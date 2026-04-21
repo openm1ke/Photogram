@@ -79,6 +79,7 @@ public class CommentsService {
         commentEntity.getId(),
         commentEntity.getImageId(),
         commentEntity.getUserId(),
-        commentEntity.getCommentText());
+        commentEntity.getCommentText(),
+        commentEntity.getCreatedAt());
   }
 }

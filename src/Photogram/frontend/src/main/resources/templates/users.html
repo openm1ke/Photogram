@@ -24,26 +24,30 @@
       </div>
     </header>
 
-    <main class="container stack feed-shell">
+    <main class="container stack feed-shell users-shell">
       <div th:if="${success}" class="banner ok" th:text="${success}">ok</div>
       <div th:if="${error}" class="banner err" th:text="${error}">error</div>
 
-      <form method="get" action="/users" class="surface pad row">
-        <input class="input" type="number" name="limit" min="1" th:value="${limit}" />
-        <input class="input" type="number" name="skip" min="0" th:value="${skip}" />
-        <button class="button" type="submit">Apply</button>
-      </form>
+      <section class="surface pad users-controls stack">
+        <form method="get" action="/users" class="users-filter-row">
+          <label class="control-group">
+            <span class="control-label">Count</span>
+            <input class="input" type="number" name="limit" min="1" step="1" th:value="${limit}" />
+          </label>
+          <label class="control-group">
+            <span class="control-label">Skip</span>
+            <input class="input" type="number" name="skip" min="0" step="1" th:value="${skip}" />
+          </label>
+          <button class="button users-apply" type="submit">Apply</button>
+        </form>
+      </section>
 
-      <section class="stack">
-        <a class="post-card" th:each="user : ${users}" th:href="@{'/users/' + ${user.userId} + '/collection'}">
-          <div class="post-head">
-            <span class="avatar"></span>
-            <strong th:text="${user.username}">username</strong>
+      <section class="user-grid">
+        <a class="user-card" th:each="user : ${users}" th:href="@{'/users/' + ${user.userId} + '/collection'}">
+          <div class="user-bubble">
+            <strong class="user-name" th:text="${user.username}">username</strong>
           </div>
-          <div class="post-body stack">
-            <span class="meta" th:text="'User: ' + ${user.userId}">uid</span>
-            <span class="meta" th:text="'Collection: ' + ${user.collectionId}">cid</span>
-          </div>
+          <span class="meta user-uid" th:text="${user.userId}">uid</span>
         </a>
         <div class="surface pad" th:if="${#lists.isEmpty(users)}">
           <span class="meta">No users on this page</span>

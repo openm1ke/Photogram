@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,7 @@ class CommentsGatewayControllerTest {
     UUID userId = UUID.randomUUID();
     UUID commentId = UUID.randomUUID();
     when(gatewayService.addComment(Mockito.eq("img-1"), Mockito.eq("hello"), Mockito.any()))
-        .thenReturn(new CommentResponse(commentId, "img-1", userId, "hello"));
+        .thenReturn(new CommentResponse(commentId, "img-1", userId, "hello", Instant.now()));
 
     mockMvc
         .perform(
@@ -57,7 +58,8 @@ class CommentsGatewayControllerTest {
     UUID userId = UUID.randomUUID();
     UUID commentId = UUID.randomUUID();
     when(gatewayService.getComments("img-1"))
-        .thenReturn(List.of(new CommentResponse(commentId, "img-1", userId, "hello")));
+        .thenReturn(
+            List.of(new CommentResponse(commentId, "img-1", userId, "hello", Instant.now())));
 
     mockMvc
         .perform(get("/images/img-1/comments"))

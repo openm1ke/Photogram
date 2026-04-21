@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +44,7 @@ class CommentsControllerTest {
     UUID userId = UUID.randomUUID();
     UUID commentId = UUID.randomUUID();
     when(commentsService.addComment(IMAGE_ID, COMMENT_TEXT, userId))
-        .thenReturn(new CommentResponse(commentId, IMAGE_ID, userId, COMMENT_TEXT));
+        .thenReturn(new CommentResponse(commentId, IMAGE_ID, userId, COMMENT_TEXT, Instant.now()));
 
     mockMvc
         .perform(
@@ -61,7 +62,9 @@ class CommentsControllerTest {
   void getCommentsShouldReturnOk() throws Exception {
     when(commentsService.getImageComments(IMAGE_ID))
         .thenReturn(
-            List.of(new CommentResponse(UUID.randomUUID(), IMAGE_ID, UUID.randomUUID(), "first")));
+            List.of(
+                new CommentResponse(
+                    UUID.randomUUID(), IMAGE_ID, UUID.randomUUID(), "first", Instant.now())));
 
     mockMvc
         .perform(get("/images/img-1/comments"))
@@ -76,7 +79,7 @@ class CommentsControllerTest {
     UUID commentId = UUID.randomUUID();
     UUID userId = UUID.randomUUID();
     when(commentsService.getImageComment(IMAGE_ID, commentId))
-        .thenReturn(new CommentResponse(commentId, IMAGE_ID, userId, "first"));
+        .thenReturn(new CommentResponse(commentId, IMAGE_ID, userId, "first", Instant.now()));
 
     mockMvc
         .perform(get("/images/img-1/comments/" + commentId))

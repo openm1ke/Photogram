@@ -1,5 +1,8 @@
 package ru.school21.photogram.frontend.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,8 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,11 +70,10 @@ public class FrontendWebController {
   private static final int HTTP_SERVER_ERROR = 500;
   private static final int DEFAULT_USERS_LOOKUP_LIMIT = 1000;
   private static final int MAX_ERROR_LENGTH = 220;
-  private static final Pattern MESSAGE_FIELD_PATTERN =
-      Pattern.compile("\"message\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"");
 
   private final GatewayApi gatewayApi;
   private final FrontendImageUploadService imageUploadService;
+  private final ObjectMapper objectMapper;
 
   @Value("${frontend.auth.cookie-name:auth-token}")
   private String authCookieName;
@@ -89,9 +89,12 @@ public class FrontendWebController {
 
   /** Creates web controller with typed gateway client. */
   public FrontendWebController(
-      GatewayApi gatewayApi, FrontendImageUploadService imageUploadService) {
+      GatewayApi gatewayApi,
+      FrontendImageUploadService imageUploadService,
+      ObjectMapper objectMapper) {
     this.gatewayApi = gatewayApi;
     this.imageUploadService = imageUploadService;
+    this.objectMapper = objectMapper;
   }
 
   /** Renders main page with login/register panel and users preview. */
@@ -102,18 +105,7 @@ public class FrontendWebController {
       HttpServletRequest request,
       Model model) {
     UUID currentUserId = resolveCurrentUserId(request);
-    List<UserSummaryResponse> previewUsers;
-    String pageError = error;
-    try {
-      previewUsers = gatewayApi.getUsers(6, 0);
-    } catch (RestClientException exception) {
-      previewUsers = List.of();
-      if (pageError == null || pageError.isBlank()) {
-        pageError = "Gateway temporarily unavailable";
-      }
-    }
-    populateAuthModel(model, request, currentUserId, pageError, success);
-    model.addAttribute("previewUsers", previewUsers);
+    populateAuthModel(model, request, currentUserId, error, success);
     return "home";
   }
 
@@ -511,12 +503,16 @@ public class FrontendWebController {
   }
 
   private String extractMessageField(String rawJson) {
-    Matcher matcher = MESSAGE_FIELD_PATTERN.matcher(rawJson);
-    if (!matcher.find()) {
+    try {
+      JsonNode root = objectMapper.readTree(rawJson);
+      JsonNode message = root.get("message");
+      if (message == null || message.isNull()) {
+        return null;
+      }
+      return message.isTextual() ? message.asText() : message.toString();
+    } catch (JsonProcessingException exception) {
       return null;
     }
-    String value = matcher.group(1);
-    return value.replace("\\\"", "\"").replace("\\\\", "\\");
   }
 
   private String sanitizeErrorMessage(String rawMessage) {

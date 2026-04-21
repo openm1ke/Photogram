@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -126,7 +127,8 @@ class GatewayServiceTest {
     UUID userId = UUID.randomUUID();
     when(authContextService.resolveAuthorizedUserId(request)).thenReturn(userId);
     when(imagesClient.getImage("img-1")).thenReturn(new ImageResponse("img-1", userId, "b64"));
-    CommentResponse expected = new CommentResponse(UUID.randomUUID(), "img-1", userId, "hello");
+    CommentResponse expected =
+        new CommentResponse(UUID.randomUUID(), "img-1", userId, "hello", Instant.now());
     when(commentsClient.addComment("img-1", "hello", userId)).thenReturn(expected);
 
     CommentResponse actual = gatewayService.addComment("img-1", "hello", request);
@@ -147,7 +149,8 @@ class GatewayServiceTest {
                 UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
                 "img-1",
                 UUID.randomUUID(),
-                "text"));
+                "text",
+                Instant.now()));
 
     ResponseStatusException exception =
         assertThrows(
@@ -164,7 +167,7 @@ class GatewayServiceTest {
     UUID commentId = UUID.randomUUID();
     when(authContextService.resolveAuthorizedUserId(request)).thenReturn(userId);
     when(commentsClient.getComment("img-1", commentId))
-        .thenReturn(new CommentResponse(commentId, "img-1", userId, "text"));
+        .thenReturn(new CommentResponse(commentId, "img-1", userId, "text", Instant.now()));
 
     gatewayService.deleteOwnComment("img-1", commentId, request);
 
@@ -183,7 +186,9 @@ class GatewayServiceTest {
     gatewayService.getUserCollection(userId);
     when(imagesClient.getImage("img-1")).thenReturn(new ImageResponse("img-1", userId, "b64"));
     when(commentsClient.getComments("img-1"))
-        .thenReturn(List.of(new CommentResponse(UUID.randomUUID(), "img-1", userId, "hello")));
+        .thenReturn(
+            List.of(
+                new CommentResponse(UUID.randomUUID(), "img-1", userId, "hello", Instant.now())));
     gatewayService.getImage("img-1");
     gatewayService.getComments("img-1");
 
