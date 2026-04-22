@@ -1,17 +1,14 @@
 package ru.school21.photogram.gateway.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ru.school21.photogram.gateway.client.UsersClient;
 import ru.school21.photogram.gateway.dto.AuthorizationResponse;
@@ -25,83 +22,40 @@ class AuthContextServiceTest {
   @BeforeEach
   void setUp() {
     usersClient = Mockito.mock(UsersClient.class);
-    authContextService = new AuthContextService(usersClient, "auth-token", "user-id");
+    authContextService = new AuthContextService(usersClient);
     request = Mockito.mock(HttpServletRequest.class);
   }
 
   @Test
-  void shouldResolveUserIdFromUserIdCookie() {
+  void shouldResolveUserIdFromUsersService() {
     UUID userId = UUID.randomUUID();
-    when(request.getCookies())
-        .thenReturn(
-            new Cookie[] {
-              new Cookie("auth-token", "token"), new Cookie("user-id", userId.toString())
-            });
+    when(usersClient.getAuthorizedUser(request))
+        .thenReturn(new AuthorizationResponse(userId, "token"));
 
     UUID actual = authContextService.resolveAuthorizedUserId(request);
 
     assertEquals(userId, actual);
-    verify(usersClient).checkAuthorization(request);
+    verify(usersClient).getAuthorizedUser(request);
   }
 
   @Test
-  void shouldResolveUserIdFromCachedTokenWhenNoUserCookie() {
-    UUID userId = UUID.randomUUID();
-    authContextService.registerAuthorizedToken(new AuthorizationResponse(userId, "token"));
-    when(request.getCookies()).thenReturn(new Cookie[] {new Cookie("auth-token", "token")});
+  void shouldThrowUnauthorizedWhenUsersServiceReturnsNullBody() {
+    when(usersClient.getAuthorizedUser(request)).thenReturn(null);
 
-    UUID actual = authContextService.resolveAuthorizedUserId(request);
-
-    assertEquals(userId, actual);
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> authContextService.resolveAuthorizedUserId(request))
+        .isInstanceOf(ResponseStatusException.class)
+        .hasMessageContaining("401 UNAUTHORIZED");
   }
 
   @Test
-  void shouldResolveUserIdFromBearerTokenHeader() {
-    UUID userId = UUID.randomUUID();
-    authContextService.registerAuthorizedToken(new AuthorizationResponse(userId, "token"));
-    when(request.getCookies()).thenReturn(new Cookie[] {new Cookie("another", "value")});
-    when(request.getHeader("Authorization")).thenReturn("Bearer token");
+  void shouldThrowUnauthorizedWhenUsersServiceReturnsNullUserId() {
+    when(usersClient.getAuthorizedUser(request))
+        .thenReturn(new AuthorizationResponse(null, "token"));
 
-    UUID actual = authContextService.resolveAuthorizedUserId(request);
-
-    assertEquals(userId, actual);
-  }
-
-  @Test
-  void shouldFallbackToTokenWhenUserIdCookieIsInvalidUuid() {
-    UUID userId = UUID.randomUUID();
-    authContextService.registerAuthorizedToken(new AuthorizationResponse(userId, "token"));
-    when(request.getCookies())
-        .thenReturn(
-            new Cookie[] {new Cookie("user-id", "not-a-uuid"), new Cookie("auth-token", "token")});
-
-    UUID actual = authContextService.resolveAuthorizedUserId(request);
-
-    assertEquals(userId, actual);
-  }
-
-  @Test
-  void shouldIgnoreNullAuthorizationResponseOnRegistration() {
-    authContextService.registerAuthorizedToken(null);
-    when(request.getCookies()).thenReturn(new Cookie[] {new Cookie("auth-token", "token")});
-
-    ResponseStatusException exception =
-        assertThrows(
-            ResponseStatusException.class,
-            () -> authContextService.resolveAuthorizedUserId(request));
-
-    assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
-  }
-
-  @Test
-  void shouldThrowUnauthorizedWhenCannotResolveUserId() {
-    when(request.getCookies()).thenReturn(new Cookie[] {new Cookie("auth-token", "token")});
-
-    ResponseStatusException exception =
-        assertThrows(
-            ResponseStatusException.class,
-            () -> authContextService.resolveAuthorizedUserId(request));
-
-    assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> authContextService.resolveAuthorizedUserId(request))
+        .isInstanceOf(ResponseStatusException.class)
+        .hasMessageContaining("401 UNAUTHORIZED");
   }
 }

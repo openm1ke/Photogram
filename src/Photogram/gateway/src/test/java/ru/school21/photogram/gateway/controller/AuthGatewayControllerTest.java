@@ -22,18 +22,15 @@ import ru.school21.photogram.gateway.client.UsersClient;
 import ru.school21.photogram.gateway.dto.AuthorizationResponse;
 import ru.school21.photogram.gateway.dto.UserRegistrationResponse;
 import ru.school21.photogram.gateway.error.GlobalExceptionHandler;
-import ru.school21.photogram.gateway.service.AuthContextService;
 
 class AuthGatewayControllerTest {
   private MockMvc mockMvc;
   private UsersClient usersClient;
-  private AuthContextService authContextService;
 
   @BeforeEach
   void setUp() {
     usersClient = Mockito.mock(UsersClient.class);
-    authContextService = Mockito.mock(AuthContextService.class);
-    AuthGatewayController controller = new AuthGatewayController(usersClient, authContextService);
+    AuthGatewayController controller = new AuthGatewayController(usersClient);
     ReflectionTestUtils.setField(controller, "userIdCookieName", "user-id");
     mockMvc =
         MockMvcBuilders.standaloneSetup(controller)
@@ -60,7 +57,6 @@ class AuthGatewayControllerTest {
   }
 
   @Test
-  @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
   void authorizationShouldForwardCookieHeader() throws Exception {
     HttpHeaders headers = new HttpHeaders();
     headers.add(HttpHeaders.SET_COOKIE, "auth-token=token-value; Path=/; HttpOnly");
@@ -84,6 +80,5 @@ class AuthGatewayControllerTest {
                     org.hamcrest.Matchers.containsString("auth-token=token-value")));
 
     verify(usersClient, times(1)).authorize(Mockito.any());
-    verify(authContextService, times(1)).registerAuthorizedToken(Mockito.any());
   }
 }

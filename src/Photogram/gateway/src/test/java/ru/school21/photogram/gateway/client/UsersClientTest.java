@@ -79,6 +79,14 @@ class UsersClientTest {
         .andExpect(header("Cookie", "auth-token=token"))
         .andRespond(withSuccess());
     server
+        .expect(requestTo(BASE_URL + "/authorization/me"))
+        .andExpect(method(HttpMethod.GET))
+        .andExpect(header("Authorization", "Bearer token"))
+        .andExpect(header("Cookie", "auth-token=token"))
+        .andRespond(
+            withSuccess(
+                "{\"userId\":\"" + userId + "\",\"token\":\"token\"}", MediaType.APPLICATION_JSON));
+    server
         .expect(requestTo(BASE_URL + "/users/" + userId + "/collections"))
         .andExpect(method(HttpMethod.POST))
         .andExpect(header("Authorization", "Bearer token"))
@@ -101,6 +109,7 @@ class UsersClientTest {
                 MediaType.APPLICATION_JSON));
 
     usersClient.checkAuthorization(request);
+    assertEquals(userId, usersClient.getAuthorizedUser(request).userId());
     assertEquals(1, usersClient.addImageToCollection(userId, "img-1", request).imageIds().size());
     assertEquals(
         0, usersClient.removeImageFromCollection(userId, "img-1", request).imageIds().size());

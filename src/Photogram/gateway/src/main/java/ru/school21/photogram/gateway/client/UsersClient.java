@@ -61,6 +61,16 @@ public class UsersClient {
         .toBodilessEntity();
   }
 
+  /** Returns current authorized user from users-service {@code GET /authorization/me}. */
+  public AuthorizationResponse getAuthorizedUser(HttpServletRequest request) {
+    return usersRestClient
+        .get()
+        .uri("/authorization/me")
+        .headers(headers -> headers.addAll(authHeaderProvider.fromRequest(request)))
+        .retrieve()
+        .body(AuthorizationResponse.class);
+  }
+
   /** Calls users-service {@code POST /users/{userId}/collections} with forwarded auth headers. */
   public UserCollectionResponse addImageToCollection(
       UUID userId, String imageId, HttpServletRequest request) {

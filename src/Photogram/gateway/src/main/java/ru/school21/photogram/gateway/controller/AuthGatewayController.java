@@ -15,7 +15,6 @@ import ru.school21.photogram.gateway.dto.AuthorizationRequest;
 import ru.school21.photogram.gateway.dto.AuthorizationResponse;
 import ru.school21.photogram.gateway.dto.RegistrationRequest;
 import ru.school21.photogram.gateway.dto.UserRegistrationResponse;
-import ru.school21.photogram.gateway.service.AuthContextService;
 
 /**
  * Gateway endpoints for registration and login.
@@ -28,7 +27,6 @@ import ru.school21.photogram.gateway.service.AuthContextService;
 @RestController
 public class AuthGatewayController {
   private final UsersClient usersClient;
-  private final AuthContextService authContextService;
 
   @Value("${gateway.auth.user-id-cookie-name:user-id}")
   private String userIdCookieName;
@@ -50,7 +48,6 @@ public class AuthGatewayController {
       @RequestBody @Valid AuthorizationRequest request) {
     ResponseEntity<AuthorizationResponse> downstreamResponse = usersClient.authorize(request);
     AuthorizationResponse body = downstreamResponse.getBody();
-    authContextService.registerAuthorizedToken(body);
 
     ResponseEntity.BodyBuilder responseBuilder =
         ResponseEntity.status(downstreamResponse.getStatusCode());

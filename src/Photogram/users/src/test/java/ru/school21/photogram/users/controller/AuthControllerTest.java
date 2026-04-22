@@ -104,4 +104,26 @@ class AuthControllerTest {
     mockMvc.perform(get(AUTHORIZATION_PATH)).andExpect(status().isUnauthorized());
     verify(authService, times(1)).isAuthorized(TOKEN);
   }
+
+  @Test
+  void getAuthorizedUserShouldReturnUserIdForValidToken() throws Exception {
+    UUID userId = UUID.randomUUID();
+    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.of(TOKEN));
+    when(authService.getAuthorizedUserId(TOKEN)).thenReturn(userId);
+
+    mockMvc
+        .perform(get(AUTHORIZATION_PATH + "/me"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.userId").value(userId.toString()))
+        .andExpect(jsonPath("$.token").value(TOKEN));
+    verify(authService, times(1)).getAuthorizedUserId(TOKEN);
+  }
+
+  @Test
+  void getAuthorizedUserShouldReturnUnauthorizedWithoutToken() throws Exception {
+    when(tokenResolver.resolve(Mockito.any())).thenReturn(Optional.empty());
+
+    mockMvc.perform(get(AUTHORIZATION_PATH + "/me")).andExpect(status().isUnauthorized());
+    verify(tokenResolver, times(1)).resolve(Mockito.any());
+  }
 }

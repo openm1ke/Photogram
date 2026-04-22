@@ -63,4 +63,12 @@ public class AuthController {
     }
     return ResponseEntity.ok().build();
   }
+
+  /** Returns current authorized user resolved by token from request. */
+  @GetMapping("/authorization/me")
+  public AuthorizationResponse getAuthorizedUser(HttpServletRequest request) {
+    String token =
+        tokenResolver.resolve(request).orElseThrow(() -> new UnauthorizedException("Unauthorized"));
+    return new AuthorizationResponse(authService.getAuthorizedUserId(token), token);
+  }
 }
